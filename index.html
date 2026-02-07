@@ -1,0 +1,1145 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Family Dashboard</title>
+
+  <style>
+/* =========================================================
+   Family Dashboard (cleaned)
+   ========================================================= */
+
+:root{
+  --bg:#f6f9ff;
+
+  --text:#14203a;
+  --muted:#5f6f8f;
+  --line: rgba(20,32,58,.12);
+
+  --accent:#2f6bff;
+  --good:#15b981;
+  --warn:#f59e0b;
+  --bad:#ef4444;
+
+  --scale: 1.0;
+  --radius: 18px;
+  --gap: 14px;
+
+  --topRowH: 280px;
+  --midRowH: 520px;
+  --pagesH: calc(var(--topRowH) + var(--gap) + var(--midRowH));
+  --noticeH: 400px;
+  --shoppingH: 400px;
+  --videoH: 520px;
+
+  --shadow: 0 14px 40px rgba(20,32,58,.10);
+  --shadowSoft: 0 10px 22px rgba(20,32,58,.10);
+
+  --glassBg: rgba(255,255,255,.40);
+  --glassBorder: rgba(255,255,255,.18);
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", "Helvetica Neue", Arial;
+
+  --c-weather: #E1AACA;
+  --c-forecast:#F7E59B;
+  --c-week:    #FBBB6A;
+  --c-today:   #D3CDC6;
+  --c-notice:  #E1AACA;
+  --c-todo:    #F7E59B;
+  --c-shop:    #FBBB6A;
+  --c-outing:  #D3CDC6;
+}
+
+*{ box-sizing:border-box; }
+html,body{ height:100%; }
+body{
+  margin:0;
+  font-family:var(--font);
+  color:var(--text);
+  overflow:hidden;
+
+  transform: scale(var(--scale));
+  transform-origin: top left;
+
+  background: url("background.jpg") center / cover no-repeat fixed;
+}
+
+.app{
+  height:100%;
+  display:flex;
+  flex-direction:column;
+  padding:18px;
+  gap:var(--gap);
+  min-height:0;
+}
+
+.header{
+  display:grid;
+  grid-template-columns: 460px 1fr;
+  gap:var(--gap);
+  align-items:stretch;
+  min-height: 420px;
+}
+
+/* ===== Glass Panels (Unified) ===== */
+.card,
+.panel{
+  background: var(--glassBg);
+  border: 1px solid var(--glassBorder);
+  border-radius: var(--radius);
+  box-shadow: var(--shadowSoft);
+  overflow:hidden;
+  position:relative;
+  min-height:0;
+  color: var(--text);
+}
+.card{
+  padding:18px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+}
+.panel{
+  padding:16px;
+}
+.panel h2{
+  margin:0 0 10px 0;
+  font-size: 22px;
+  letter-spacing:.03em;
+  position: relative;
+  padding-left: 14px;
+}
+
+/* ===== Pop Outline (data-accent) ===== */
+[data-accent]{
+  border-width: 2px;
+  border-color: var(--accent-color);
+  box-shadow:
+    var(--shadowSoft),
+    0 0 0 5px color-mix(in srgb, var(--accent-color) 18%, transparent);
+}
+.panel[data-accent] h2::before{
+  content:"";
+  position:absolute;
+  left:0; top:2px;
+  width:6px; height: calc(100% - 4px);
+  border-radius: 999px;
+  background: var(--accent-color);
+}
+.panel[data-accent] h2::after{
+  content: none;
+}
+
+/* ===== Clock ===== */
+.clock-face{
+  width:340px;height:340px;
+  border-radius:50%;
+  border:9px solid rgba(20,32,58,.18);
+  margin:0 auto 14px;
+  position:relative;
+  background: rgba(255,255,255,.55);
+  overflow:hidden;
+}
+.clock-face::before{
+  content:"";
+  position:absolute; inset:12px;
+  border-radius:50%;
+  background:
+    repeating-conic-gradient(from -90deg, rgba(20,32,58,.55) 0deg 2.1deg, transparent 2.1deg 30deg);
+  opacity:.18;
+}
+.clock-face::after{
+  content:"";
+  position:absolute; inset:20px;
+  border-radius:50%;
+  background:
+    repeating-conic-gradient(from -90deg, rgba(20,32,58,.45) 0deg 1deg, transparent 1deg 6deg);
+  opacity:.10;
+}
+.hand{
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform-origin: 50% 100%;
+  border-radius: 999px;
+  transform: translate(-50%,-100%) rotate(0deg);
+}
+.hand.hour{ width:12px; height:112px; background: rgba(20,32,58,.85); box-shadow: 0 12px 20px rgba(0,0,0,.08); }
+.hand.min { width:9px;  height:156px; background: rgba(20,32,58,.70); }
+.hand.sec { width:4px;  height:172px; background: var(--accent); box-shadow: 0 8px 16px rgba(47,107,255,.12); }
+.cap{
+  position:absolute; left:50%; top:50%;
+  width:22px; height:22px;
+  transform: translate(-50%,-50%);
+  border-radius:50%;
+  background:#fff;
+  border:3px solid rgba(20,32,58,.18);
+  z-index: 5;
+}
+.num{
+  position:absolute;
+  left:50%; top:50%;
+  font-weight: 950;
+  font-size: 44px;
+  color: rgba(20,32,58,.70);
+  text-shadow: 0 2px 10px rgba(20,32,58,.10);
+  user-select:none;
+  z-index: 4;
+  pointer-events:none;
+  line-height: 1;
+}
+
+/* ===== Date/Time ===== */
+.time{
+  font-size: 84px;
+  font-weight: 850;
+  letter-spacing: .02em;
+  line-height: 1.05;
+}
+.date{
+  margin-top:10px;
+  font-size: 42px;
+  color: var(--muted);
+  font-weight: 700;
+  letter-spacing:.03em;
+  line-height: 1.1;
+}
+.tz{
+  margin-top:18px;
+  font-size: 27px;
+  color: rgba(20,32,58,.80);
+  display:flex;
+  flex-wrap:wrap;
+  gap:14px 18px;
+}
+.tz span{
+  padding:10px 16px;
+  border:1px solid rgba(20,32,58,.12);
+  border-radius: 999px;
+  background: rgba(255,255,255,.75);
+  font-weight: 800;
+  color: var(--text);
+}
+
+/* ===== Pages ===== */
+.pages{
+  position:relative;
+  border-radius: var(--radius);
+  overflow:hidden;
+  height: var(--pagesH);
+  flex: 0 0 var(--pagesH);
+  min-height:0;
+}
+.page{
+  position:absolute;
+  inset:0;
+  opacity:0;
+  pointer-events:none;
+  transition: opacity .6s ease;
+  display:flex;
+  flex-direction:column;
+  gap:var(--gap);
+  min-height:0;
+}
+.page.active{ opacity:1; pointer-events:auto; }
+
+/* =========================================================
+   Page A
+   ========================================================= */
+.pageA-body{
+  flex:1;
+  display:grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: auto 1fr;
+  gap:var(--gap);
+  min-height:0;
+}
+.weatherRow{
+  display:grid;
+  grid-template-columns: 320px 1fr;
+  gap:var(--gap);
+  align-items:stretch;
+  height: var(--topRowH);
+  min-height:0;
+}
+.weatherNow{
+  display:flex; flex-direction:column; gap:10px;
+  align-items:flex-start; justify-content:center;
+  height:100%; min-height:0;
+}
+.weatherNow h2{ font-size: 33px; margin:0 0 4px 0; }
+.weatherNow .temp{ font-size: 60px; font-weight:900; line-height:1.05; }
+.weatherNow .cond{ font-size: 40px; font-weight:800; color:var(--muted); line-height:1.05; }
+.weatherNow .place{ font-size: 21px; font-weight:800; color:rgba(20,32,58,.70); letter-spacing:.02em; }
+
+.forecast{
+  display:flex; gap:12px; overflow:hidden;
+  align-items:stretch; height:100%; min-height:0;
+}
+.day{
+  flex:1; min-width:0;
+  padding:12px 12px;
+  display:flex; flex-direction:column; gap:6px;
+  justify-content:center;
+  border-radius: 14px;
+  background: rgba(255,255,255,.55);
+  border: 1px solid rgba(20,32,58,.12);
+  box-shadow: none;
+}
+.day .dname{font-weight:900; font-size:26px;}
+.day .dicon{ font-size:34px; color: inherit; }
+.day .dtemp{font-weight:950; font-size:29px;}
+
+.scheduleRow{
+  display:grid;
+  grid-template-columns: 1fr 1fr;
+  gap:var(--gap);
+  height: var(--midRowH);
+  min-height:0;
+}
+.schedulePanel{ display:flex; flex-direction:column; min-height:0; }
+.weekList, .todayTimeline{
+  display:flex; flex-direction:column; gap:6px;
+  min-height:0; overflow:hidden; flex:1;
+}
+.weekItem{
+  display:grid;
+  grid-template-columns: 78px 1fr;
+  gap:10px;
+  align-items:flex-start;
+  padding:6px 10px;
+  border-radius: 14px;
+  background: transparent;
+  border: 1px solid rgba(255,255,255,.20);
+  box-shadow: none;
+}
+.weekItem .dow{
+  font-weight:950;
+  font-size: 16px;
+  color:rgba(20,32,58,.85);
+  letter-spacing:.03em;
+  padding-top: 4px;
+  white-space: nowrap;
+}
+.schedLine{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+
+/* 共通：不透過タグ（fit-content） */
+.pair{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:5px 9px;
+  border-radius: 999px;
+  border:1px solid rgba(20,32,58,.12);
+  background: #fff;
+  box-shadow: 0 6px 14px rgba(20,32,58,.10);
+  font-weight: 900;
+  font-size: 17px;
+  color: rgba(20,32,58,.92);
+  white-space: nowrap;
+}
+.initial{ font-weight: 950; font-size: 17px; line-height: 1; }
+.initial.k{ color: var(--bad); }
+.initial.y{ color: var(--accent); }
+.initial.t{ color: var(--warn); }
+.initial.h{ color: var(--good); }
+
+.tItem{
+  display:grid;
+  grid-template-columns: 80px 1fr;
+  gap:8px;
+  align-items:center;
+  padding:8px 10px;
+  border-radius: 14px;
+  background: transparent;
+  border: 1px solid rgba(255,255,255,.20);
+  box-shadow: none;
+}
+.tTime{ font-weight:900; font-size:17px; color: rgba(20,32,58,.85); letter-spacing:.02em; }
+.tTitle{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+
+/* =========================================================
+   Page B
+   ========================================================= */
+.pageB-body{ flex:1; display:flex; flex-direction:column; gap:var(--gap); min-height:0; }
+
+.noticeRow{
+  display:grid;
+  grid-template-columns: 1fr 1fr;
+  gap:var(--gap);
+  align-items:stretch;
+  height: var(--noticeH);
+  min-height:0;
+}
+.noticeCard, .todoCard{ height:100%; min-height:0; display:flex; flex-direction:column; }
+.noticeCard .noticeItems{
+  display:flex; flex-direction:column; gap:10px;
+  min-height:0; overflow:hidden; flex:1;
+}
+
+/* 連絡事項：fit-content + 不透過 */
+.noticeItem{
+  display:inline-block;
+  width: fit-content;
+  max-width: 100%;
+  background: #ffffff;
+  border: 1px solid rgba(20,32,58,.12);
+  box-shadow: 0 6px 14px rgba(20,32,58,.10);
+  padding: 10px 14px;
+  border-radius: 14px;
+  color: var(--text);
+  font-weight: 850;
+}
+
+/* ToDo：連絡事項と同仕様（fit-content + 不透過） */
+.todoCard .items{
+  margin-top:2px;
+  display:flex; flex-direction:column; gap:10px;
+  min-height:0; overflow:hidden; flex:1;
+}
+.todoItem{
+  display:inline-block;
+  width: fit-content;
+  max-width: 100%;
+  background: #ffffff;
+  border: 1px solid rgba(20,32,58,.12);
+  box-shadow: 0 6px 14px rgba(20,32,58,.10);
+  padding: 10px 14px;
+  border-radius: 14px;
+  color: var(--text);
+  font-weight: 850;
+  font-size:16px;
+}
+
+.shoppingRow{
+  display:grid;
+  grid-template-columns: 1fr 1fr;
+  gap:var(--gap);
+  align-items:stretch;
+  height: var(--shoppingH);
+  min-height:0;
+}
+.shoppingRow .panel{
+  height:100%;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+  align-items:stretch;
+  padding-top:16px;
+}
+#shoppingMeta{
+  margin-top: 0;
+  margin-bottom: 10px;
+  flex: 0 0 auto;
+  font-weight:800;
+  color: var(--muted);
+}
+.chips{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-top:0;
+  overflow:hidden;
+  min-height:0;
+  flex: 1 1 auto;
+  align-content:flex-start;
+}
+.chip{
+  padding:6px 10px;
+  border-radius:999px;
+  border:1px solid rgba(20,32,58,.12);
+  background:#fff;
+  box-shadow: 0 6px 14px rgba(20,32,58,.10);
+  font-weight:800;
+  white-space:nowrap;
+}
+
+/* 出かける予定：週間予定と同じ構造 */
+.aheadList{
+  min-height:0;
+  overflow:hidden;
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.outingItem{
+  display:grid;
+  grid-template-columns: 78px 1fr;
+  gap:10px;
+  align-items:flex-start;
+  padding:6px 10px;
+  border-radius: 14px;
+  background: transparent;
+  border: 1px solid rgba(255,255,255,.20);
+  box-shadow: none;
+}
+.outingDate{
+  font-weight:950;
+  font-size: 16px;
+  color:rgba(20,32,58,.85);
+  letter-spacing:.03em;
+  padding-top: 4px;
+  white-space: nowrap;
+}
+.outingContent{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  align-items:center;
+}
+
+/* hint */
+.hint{
+  padding:12px 12px;
+  border-radius: 14px;
+  border:1px solid rgba(20,32,58,.12);
+  background: rgba(255,255,255,.55);
+  box-shadow: 0 6px 14px rgba(20,32,58,.08);
+  font-size:16px;
+  font-weight:850;
+  color: rgba(20,32,58,.92);
+}
+.hint small{
+  display:block;
+  margin-top:6px;
+  color:var(--muted);
+  font-weight:800;
+}
+
+/* ===== Video ===== */
+.videoWrap{
+  width:100%;
+  height: var(--videoH);
+  border-radius: var(--radius);
+  overflow:hidden;
+  border:1px solid rgba(20,32,58,.12);
+  background: rgba(255,255,255,.65);
+  box-shadow: var(--shadow);
+  flex: 0 0 auto;
+}
+.videoWrap video{ width:100%; height:100%; object-fit:cover; display:block;
+ filter:
+    brightness(0.75)
+    contrast(0.85)
+    saturate(0.80);
+}
+/* ===== Weather icon colors ===== */
+.weather-sun {color: #f59e0b; /* 晴れ：オレンジ */}
+.weather-cloud {color: #94a3b8; /* 曇り */}
+.weather-rain {color: #3b82f6; /* 雨 */}
+.weather-snow {color: #60a5fa; /* 雪 */}
+.weather-thun {color: #8b5cf6; /* 雷 */}
+.weather-fog {color: #64748b; /* 霧 */}
+
+/* ===== Forecast weather colors (force) ===== */
+#forecastRow .dicon.weather-sun   { color: #f59e0b; }
+#forecastRow .dicon.weather-cloud { color: #94a3b8; }
+#forecastRow .dicon.weather-rain  { color: #3b82f6; }
+#forecastRow .dicon.weather-snow  { color: #60a5fa; }
+#forecastRow .dicon.weather-thun  { color: #8b5cf6; }
+#forecastRow .dicon.weather-fog   { color: #64748b; }
+
+/* ===== Section titles except Weather ===== */
+.panel:not(.weatherNow) h2{
+  font-size: 30px;
+}
+/* ===== Section border thicker ===== */
+.card,
+.panel{
+  border-width: 6px;
+}
+
+/* ===== Clock section border color ===== */
+.card.clock-card{
+  border-color: #44B0B7;
+}
+/* ===== Digital clock section border color ===== */
+.card.datetime-card{
+  border-color: #848CDB;
+}
+
+
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="card clock-card" data-accent style="--accent-color: var(--c-weather);">
+        <div class="clock-face" aria-hidden="true" id="clockFace">
+          <div class="hand hour" id="hHand"></div>
+          <div class="hand min"  id="mHand"></div>
+          <div class="hand sec"  id="sHand"></div>
+          <div class="cap"></div>
+        </div>
+      </div>
+
+      <div class="card datetime-card" data-accent style="--accent-color: var(--c-forecast);">
+        <div class="time" id="timeBoston">--:--</div>
+        <div class="date" id="dateBoston">----</div>
+        <div class="tz" id="tzRow">
+          <span id="tzJapan">Japan --:--</span>
+          <span id="tzPacific">Pacific time --:--</span>
+          <span id="tzEurope">Europe --:--</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="pages">
+      <section class="page pageA active" id="pageA">
+        <div class="pageA-body">
+          <div class="weatherRow">
+            <div class="panel weatherNow" data-accent style="--accent-color: var(--c-weather);">
+              <h2>きょうの天気</h2>
+              <div class="temp" id="tempNow">--°</div>
+              <div class="cond" id="condNow">⏳ loading...</div>
+              <div class="place" id="placeNow">Woburn, MA</div>
+            </div>
+
+            <div class="panel" data-accent style="--accent-color: var(--c-forecast);">
+              <h2>週間予報</h2>
+              <div class="forecast" id="forecastRow"></div>
+            </div>
+          </div>
+
+          <div class="scheduleRow">
+            <div class="panel schedulePanel" data-accent style="--accent-color: var(--c-week);">
+              <h2>週間予定</h2>
+              <div id="weekList" class="weekList"></div>
+            </div>
+
+            <div class="panel schedulePanel" data-accent style="--accent-color: var(--c-today);">
+              <h2>今日の予定</h2>
+              <div id="todayList" class="todayTimeline"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page pageB" id="pageB">
+        <div class="pageB-body">
+          <div class="noticeRow">
+            <div class="panel noticeCard" data-accent style="--accent-color: var(--c-notice);">
+              <h2>連絡事項</h2>
+              <div class="noticeItems" id="noticeItems"></div>
+            </div>
+
+            <div class="panel todoCard" data-accent style="--accent-color: var(--c-todo);">
+              <h2>ToDo</h2>
+              <div class="items" id="todoItems"></div>
+            </div>
+          </div>
+
+          <div class="shoppingRow">
+            <div class="panel" data-accent style="--accent-color: var(--c-shop);">
+              <h2>買い物</h2>
+            <div class="chips" id="shoppingChips"></div>
+            </div>
+
+            <div class="panel" data-accent style="--accent-color: var(--c-outing);">
+              <h2>出かける予定</h2>
+              <div class="aheadList" id="outingList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="videoWrap">
+      <video id="loopVideo" autoplay loop muted playsinline>
+        <source src="video.mp4" type="video/mp4">
+      </video>
+    </div>
+  </div>
+
+  <script>
+/* =========================================================
+   Settings (GAS)
+   =========================================================
+   - GAS_EXEC_URL: デプロイしたウェブアプリの /exec URL を貼る
+     例) https://script.google.com/macros/s/AKfycb.../exec
+     もしくはブラウザに出ている script.googleusercontent.com のURLでもOK
+   - GAS_KEY: GAS側 const API_KEY と同じ文字列（あなたの場合 fd_api_20260207_a1b2c3d4e5）
+*/
+const GAS_EXEC_URL = "https://script.google.com/macros/s/AKfycbwBpcM2PcEmxWNp1WdqqFkUS1JgvkUKt7Ej5wo6DSkC59N22vdUo_u_oM3v4BmMyQJ2CQ/exec";
+const GAS_KEY = "fd_api_20260207_a1b2c3d4e5";
+
+function loadJsonp(url, timeoutMs = 8000){
+  return new Promise((resolve, reject) => {
+    const cb = "__jsonp_cb_" + Math.random().toString(36).slice(2);
+    const sep = url.includes("?") ? "&" : "?";
+    const src = `${url}${sep}callback=${cb}&_ts=${Date.now()}`;
+
+    const script = document.createElement("script");
+    let done = false;
+
+    window[cb] = (data) => {
+      done = true;
+      cleanup();
+      resolve(data);
+    };
+
+    const timer = setTimeout(() => {
+      if (done) return;
+      cleanup();
+      reject(new Error("JSONP timeout"));
+    }, timeoutMs);
+
+    function cleanup(){
+      clearTimeout(timer);
+      try { delete window[cb]; } catch { window[cb] = undefined; }
+      script.remove();
+    }
+
+    script.onerror = () => {
+      if (done) return;
+      cleanup();
+      reject(new Error("JSONP load error"));
+    };
+
+    script.src = src;
+    document.head.appendChild(script);
+  });
+}
+
+async function fetchJson(url, headers){
+  const res = await fetch(url, { cache:"no-store", headers: headers || undefined });
+  if (res.ok) return res.json();
+  let body = "";
+  try { body = await res.text(); } catch {}
+  console.warn("HTTP error:", res.status, url, body);
+  throw new Error(`HTTP ${res.status}`);
+}
+
+/* =========================================================
+   Timers
+   ========================================================= */
+const PAGE_SWITCH_MS = 15000;
+const DATA_REFRESH_MS = 60 * 1000;
+const WEATHER_REFRESH_MS = 10 * 60 * 1000;
+
+const PEOPLE_ORDER = ["K","Y","T","H"];
+const JP_DOW = ["日","月","火","水","木","金","土"];
+const DASH_TZ = "America/New_York";
+
+function escapeHtml(s){
+  return String(s ?? "")
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&#39;");
+}
+
+/* ===== Date/Time helpers ===== */
+function fmtTime12(tz){
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true
+  }).format(new Date());
+}
+function fmtDate(tz){
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: tz, weekday:"long", month:"long", day:"numeric"
+  }).format(new Date());
+}
+
+/* ===== Clock ===== */
+function buildClockNumbers(){
+  const face = document.getElementById("clockFace");
+  if (!face || face.dataset.built === "1") return;
+
+  const size = face.clientWidth;
+  const center = size / 2;
+  const radius = size * 0.38;
+
+  for (let n = 1; n <= 12; n++){
+    const div = document.createElement("div");
+    div.className = "num";
+    div.textContent = String(n);
+
+    const angle = (n * 30 - 90) * Math.PI / 180;
+    const x = center + radius * Math.cos(angle);
+    const y = center + radius * Math.sin(angle);
+
+    div.style.left = `${x}px`;
+    div.style.top  = `${y}px`;
+    div.style.transform = `translate(-50%,-50%)`;
+    face.appendChild(div);
+  }
+  face.dataset.built = "1";
+}
+
+function updateClock(){
+  const ny = DASH_TZ;
+  const jp = "Asia/Tokyo";
+  const pac = "America/Los_Angeles";
+  const eu = "Europe/Paris";
+
+  document.getElementById("timeBoston").textContent = fmtTime12(ny);
+  document.getElementById("dateBoston").textContent = fmtDate(ny);
+
+  document.getElementById("tzJapan").textContent   = "Japan " + fmtTime12(jp);
+  document.getElementById("tzPacific").textContent = "Pacific time " + fmtTime12(pac);
+  document.getElementById("tzEurope").textContent  = "Europe " + fmtTime12(eu);
+
+  const nowNY = new Date(new Date().toLocaleString("en-US",{timeZone:ny}));
+  const ms = nowNY.getMilliseconds();
+  const s = nowNY.getSeconds() + ms/1000;
+  const m = nowNY.getMinutes() + s/60;
+  const h = (nowNY.getHours() % 12) + m/60;
+
+  document.getElementById("hHand").style.transform = `translate(-50%,-100%) rotate(${h * 30}deg)`;
+  document.getElementById("mHand").style.transform = `translate(-50%,-100%) rotate(${m * 6}deg)`;
+  document.getElementById("sHand").style.transform = `translate(-50%,-100%) rotate(${s * 6}deg)`;
+}
+
+/* ===== Weather ===== */
+let latestWeather = null;
+
+// テキスト表示を強制するための Variation Selector-15
+const TEXT = "\uFE0E";
+
+function codeToTextAndIcon(code){
+  if (code === 0)  return { icon:"☀" + TEXT, text:"はれ", cls:"weather-sun" };
+  if (code === 1 || code === 2) return { icon:"⛅" + TEXT, text:"はれ/くもり", cls:"weather-sun" };
+  if (code === 3)  return { icon:"☁" + TEXT, text:"くもり", cls:"weather-cloud" };
+  if (code === 45 || code === 48) return { icon:"🌫" + TEXT, text:"きり", cls:"weather-fog" };
+  if (code === 51 || code === 53 || code === 55) return { icon:"🌦" + TEXT, text:"こさめ", cls:"weather-rain" };
+  if (code === 61 || code === 63 || code === 65) return { icon:"🌧" + TEXT, text:"あめ", cls:"weather-rain" };
+  if (code === 66 || code === 67) return { icon:"🌧" + TEXT, text:"みぞれ", cls:"weather-rain" };
+  if (code === 71 || code === 73 || code === 75) return { icon:"🌨" + TEXT, text:"ゆき", cls:"weather-snow" };
+  if (code === 77) return { icon:"🌨" + TEXT, text:"こなゆき", cls:"weather-snow" };
+  if (code === 80 || code === 81 || code === 82) return { icon:"🌧" + TEXT, text:"にわかあめ", cls:"weather-rain" };
+  if (code === 85 || code === 86) return { icon:"🌨" + TEXT, text:"にわかゆき", cls:"weather-snow" };
+  if (code === 95) return { icon:"⛈" + TEXT, text:"かみなり", cls:"weather-thun" };
+  if (code === 96 || code === 99) return { icon:"⛈" + TEXT, text:"ひょう", cls:"weather-thun" };
+  return { icon:"☁" + TEXT, text:"てんき", cls:"weather-cloud" };
+}
+async function loadAllAndRender(){
+  try{
+    if (!GAS_EXEC_URL) throw new Error("GAS_EXEC_URL が未設定です");
+
+    const base = `${GAS_EXEC_URL}?key=${encodeURIComponent(GAS_KEY)}&type=all`;
+    const data = await loadJsonp(base);
+
+    if (data?.error) throw new Error(data.error);
+
+    renderWeek(data.week || []);
+    renderToday(data.today || []);
+
+    const tasks = data.tasks || { notice:[], todo:[], shopping:[], outing:[] };
+    renderNotice(tasks.notice || []);
+    renderTodo(tasks.todo || []);
+    renderShopping((tasks.shopping || []).slice(0,5));
+    renderOuting(tasks.outing || []);
+
+  } catch (e){
+    console.warn("GAS JSONP failed:", e);
+
+    document.getElementById("weekList").innerHTML =
+      `<div class="hint">⚠ 予定を取得できません（GAS）<small>${escapeHtml(e.message || e)}</small></div>`;
+    document.getElementById("todayList").innerHTML =
+      `<div class="hint">⚠ 今日の予定を取得できません（GAS）</div>`;
+    document.getElementById("noticeItems").innerHTML =
+      `<div class="hint">⚠ Tasksを取得できません（GAS）</div>`;
+    document.getElementById("todoItems").innerHTML =
+      `<div class="hint">⚠ Tasksを取得できません（GAS）</div>`;
+    document.getElementById("shoppingMeta").textContent = `--件（上位5件）`;
+    document.getElementById("shoppingChips").innerHTML =
+      `<div class="hint" style="width:100%;">⚠ Tasksを取得できません（GAS）</div>`;
+    document.getElementById("outingList").innerHTML =
+      `<div class="hint">⚠ Tasksを取得できません（GAS）</div>`;
+  }
+}
+
+async function loadWeather(){
+  try{
+    const geoUrl =
+      "https://geocoding-api.open-meteo.com/v1/search" +
+      "?name=" + encodeURIComponent("Woburn") +
+      "&count=3&language=en&format=json&country=US";
+
+    const geo = await fetchJson(geoUrl);
+    const list = geo?.results || [];
+    const hit = list.find(r => (r.admin1 === "Massachusetts" || r.admin1 === "MA")) || list[0];
+    if (!hit) throw new Error("Geocoding: not found");
+
+    const lat = hit.latitude;
+    const lon = hit.longitude;
+
+    const tz = "America%2FNew_York";
+    const wxUrl =
+      "https://api.open-meteo.com/v1/forecast" +
+      `?latitude=${lat}&longitude=${lon}` +
+      `&current=temperature_2m,weather_code` +
+      `&daily=temperature_2m_max,temperature_2m_min,weather_code` +
+      `&timezone=${tz}`;
+
+    const wx = await fetchJson(wxUrl);
+
+    const curTemp = Math.round(wx?.current?.temperature_2m ?? NaN);
+    const curCode = wx?.current?.weather_code;
+
+    const dailyTime = wx?.daily?.time || [];
+    const dailyMax  = wx?.daily?.temperature_2m_max || [];
+    const dailyMin  = wx?.daily?.temperature_2m_min || [];
+    const dailyCode = wx?.daily?.weather_code || [];
+
+    const forecast = dailyTime.slice(0,7).map((iso, i) => {
+      const d = new Date(iso + "T00:00:00");
+      const dow = JP_DOW[d.getDay()];
+      const hi = Math.round(dailyMax[i]);
+      const lo = Math.round(dailyMin[i]);
+      const c  = dailyCode[i];
+      const {icon, text, cls} = codeToTextAndIcon(c);
+      return { dow, icon, text, cls, hi, lo };
+
+    });
+
+    const {icon, text, cls} = codeToTextAndIcon(curCode);
+
+    latestWeather = {
+  place: "Woburn, MA",
+  nowTemp: isFinite(curTemp) ? curTemp : "--",
+  nowIcon: icon,
+  nowText: text,
+  nowCls: cls,
+  forecast
+}
+    renderWeather();
+  } catch (e){
+    console.warn("Weather load failed:", e);
+    if (!latestWeather){
+  document.getElementById("condNow").textContent = "⚠ てんき 取得できません";
+}
+  }
+}
+
+function renderWeather(){
+  if (!latestWeather) return;
+
+  document.getElementById("tempNow").textContent = `${latestWeather.nowTemp}°`;
+  document.getElementById("condNow").innerHTML =
+  `<span class="${latestWeather.nowCls}">${latestWeather.nowIcon}</span> ${escapeHtml(latestWeather.nowText)}`;
+  document.getElementById("placeNow").textContent = latestWeather.place;
+
+  const fRow = document.getElementById("forecastRow");
+  fRow.innerHTML = "";
+  latestWeather.forecast.forEach(d => {
+    const el = document.createElement("div");
+    el.className = "day";
+    el.innerHTML = `
+      <div class="dname">${d.dow}</div>
+      <div class="dicon ${d.cls}">${d.icon}</div>
+      <div class="dtemp">${d.hi}° / ${d.lo}°</div>
+    `;
+    fRow.appendChild(el);
+  });
+}
+
+/* ===== Render Page A ===== */
+function renderWeek(weekTopics){
+  const wList = document.getElementById("weekList");
+  wList.innerHTML = "";
+
+  (weekTopics || []).forEach(w => {
+    const row = document.createElement("div");
+    row.className = "weekItem";
+
+    const entries = (w.entries || [])
+      .filter(e => PEOPLE_ORDER.includes(e.p))
+      .sort((a,b) => PEOPLE_ORDER.indexOf(a.p) - PEOPLE_ORDER.indexOf(b.p));
+
+    const entriesHtml = entries.map(e => {
+      const cls = e.p.toLowerCase();
+      return `<span class="pair"><span class="initial ${cls}">${escapeHtml(e.p)}</span><span>${escapeHtml(e.t)}</span></span>`;
+    }).join("");
+
+    row.innerHTML = `
+      <div class="dow">${escapeHtml(w.dateStr)} ${escapeHtml(w.dow)}</div>
+      <div class="schedLine">${entriesHtml || `<span style="color:var(--muted); font-weight:850;">—</span>`}</div>
+    `;
+    wList.appendChild(row);
+  });
+}
+
+function renderToday(events){
+  const tList = document.getElementById("todayList");
+  tList.innerHTML = "";
+
+  if (!events || events.length === 0){
+    const row = document.createElement("div");
+    row.className = "tItem";
+    row.innerHTML = `
+      <div class="tTime">--:--</div>
+      <div class="tTitle" style="color:var(--muted); font-weight:850;">予定なし</div>
+    `;
+    tList.appendChild(row);
+    return;
+  }
+
+  events.forEach(ev => {
+    const row = document.createElement("div");
+    row.className = "tItem";
+    const cls = (ev.who || "K").toLowerCase();
+    row.innerHTML = `
+      <div class="tTime">${escapeHtml(ev.time)}</div>
+      <div class="tTitle">
+        <span class="pair"><span class="initial ${cls}">${escapeHtml(ev.who)}</span><span>${escapeHtml(ev.what)}</span></span>
+      </div>
+    `;
+    tList.appendChild(row);
+  });
+}
+
+/* ===== Render Page B ===== */
+function renderNotice(items){
+  const box = document.getElementById("noticeItems");
+  box.innerHTML = "";
+  if (!items || !items.length){ box.innerHTML = `<div class="hint">（連絡事項なし）</div>`; return; }
+  items.slice(0, 6).forEach(t => {
+    const el = document.createElement("div");
+    el.className = "noticeItem";
+    el.textContent = t.title;
+    box.appendChild(el);
+  });
+}
+
+function renderTodo(items){
+  const box = document.getElementById("todoItems");
+  box.innerHTML = "";
+  if (!items || !items.length){ box.innerHTML = `<div class="hint">（ToDoなし）</div>`; return; }
+  items.slice(0, 8).forEach(t => {
+    const el = document.createElement("div");
+    el.className = "todoItem";
+    el.textContent = t.title;
+    box.appendChild(el);
+  });
+}
+
+function renderShopping(items){
+  const chips = document.getElementById("shoppingChips");
+  chips.innerHTML = "";
+
+  if (!items || !items.length){
+    chips.innerHTML = `<div class="hint" style="width:100%;">（買い物なし）</div>`;
+    return;
+  }
+
+  items.forEach(t => {
+    const sp = document.createElement("span");
+    sp.className = "chip";
+    sp.textContent = t.title;
+    chips.appendChild(sp);
+  });
+}
+
+function renderOuting(items){
+  const box = document.getElementById("outingList");
+  box.innerHTML = "";
+  if (!items || !items.length){ box.innerHTML = `<div class="hint">（出かける予定なし）</div>`; return; }
+
+  items.slice(0, 6).forEach(t => {
+    const row = document.createElement("div");
+    row.className = "outingItem";
+
+    const dateLabel = (t.dateLabel || "—");
+    const title = (t.title || "");
+
+    row.innerHTML = `
+      <div class="outingDate">${escapeHtml(dateLabel)}</div>
+      <div class="outingContent">
+        <span class="pair"><span>${escapeHtml(title)}</span></span>
+      </div>
+    `;
+    box.appendChild(row);
+  });
+}
+
+/* ===== GAS loader (JSONP / CORS回避) ===== */
+async function loadAllAndRender(){
+  try{
+    if (!GAS_EXEC_URL || GAS_EXEC_URL.includes("PASTE_YOUR_GAS_EXEC_URL_HERE")){
+      throw new Error("GAS_EXEC_URL が未設定です");
+    }
+
+    // googleusercontent のURLはすでに ? を含むので、? / & を自動判定
+    const sep = GAS_EXEC_URL.includes("?") ? "&" : "?";
+    const base = `${GAS_EXEC_URL}${sep}key=${encodeURIComponent(GAS_KEY)}&type=all`;
+
+    const data = await loadJsonp(base);
+
+    if (data?.error) throw new Error(data.error);
+
+    renderWeek(data.week || []);
+    renderToday(data.today || []);
+
+    const tasks = data.tasks || { notice:[], todo:[], shopping:[], outing:[] };
+    renderNotice(tasks.notice || []);
+    renderTodo(tasks.todo || []);
+    renderShopping((tasks.shopping || []).slice(0,5));
+    renderOuting(tasks.outing || []);
+
+  } catch (e){
+    console.warn("GAS JSONP failed:", e);
+
+    document.getElementById("weekList").innerHTML =
+      `<div class="hint">⚠ 予定を取得できません（GAS）<small>${escapeHtml(e.message || e)}</small></div>`;
+    document.getElementById("todayList").innerHTML =
+      `<div class="hint">⚠ 今日の予定を取得できません（GAS）</div>`;
+    document.getElementById("noticeItems").innerHTML =
+      `<div class="hint">⚠ Tasksを取得できません（GAS）</div>`;
+    document.getElementById("todoItems").innerHTML =
+      `<div class="hint">⚠ Tasksを取得できません（GAS）</div>`;
+    document.getElementById("shoppingMeta").textContent = `--件（上位5件）`;
+    document.getElementById("shoppingChips").innerHTML =
+      `<div class="hint" style="width:100%;">⚠ Tasksを取得できません（GAS）</div>`;
+    document.getElementById("outingList").innerHTML =
+      `<div class="hint">⚠ Tasksを取得できません（GAS）</div>`;
+  }
+}
+
+/* ===== Page switching ===== */
+let currentPage = 0;
+function showPage(idx){
+  currentPage = idx;
+  const a = document.getElementById("pageA");
+  const b = document.getElementById("pageB");
+  if (idx === 0){ a.classList.add("active"); b.classList.remove("active"); }
+  else { b.classList.add("active"); a.classList.remove("active"); }
+}
+function togglePage(){ showPage(currentPage === 0 ? 1 : 0); }
+
+/* ===== Boot ===== */
+buildClockNumbers();
+
+loadWeather();
+setInterval(loadWeather, WEATHER_REFRESH_MS);
+
+setInterval(togglePage, PAGE_SWITCH_MS);
+showPage(0);
+
+function tick(){
+  updateClock();
+  requestAnimationFrame(tick);
+}
+tick();
+
+// GAS
+loadAllAndRender();
+setInterval(loadAllAndRender, DATA_REFRESH_MS);
+
+// クリックで動画再生 + 即時更新（任意）
+window.addEventListener("click", () => {
+  document.getElementById("loopVideo")?.play?.();
+  loadAllAndRender();
+});
+  </script>
+</body>
+</html>
